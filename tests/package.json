@@ -1,0 +1,8 @@
+{
+  "name": "navlife-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Автотесты NavLife (jsdom, без браузера)",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": { "jsdom": "^24.0.0" }
+}

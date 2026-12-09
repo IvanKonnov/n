@@ -1,0 +1,48 @@
+{
+  "name": "NavLife — маршрут, привычки и тренировка мозга",
+  "short_name": "NavLife",
+  "description": "Осознанный день: дела, привычки, питание, сон, тренировки мозга.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDEFEA",
+  "theme_color": "#EDEFEA",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["productivity", "health", "lifestyle"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "+200 мл воды",
+      "short_name": "+Вода",
+      "description": "Добавить 200 мл воды в дневник",
+      "url": "./index.html?action=water",
+      "icons": [{ "src": "./icons/sc-water.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Отметить привычку",
+      "short_name": "Привычка",
+      "description": "Открыть экран привычек",
+      "url": "./index.html?action=habit",
+      "icons": [{ "src": "./icons/sc-habit.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Быстрая тренировка",
+      "short_name": "Тренировка",
+      "description": "Открыть тренажёр мозга",
+      "url": "./index.html?action=brain",
+      "icons": [{ "src": "./icons/sc-brain.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Новая цель",
+      "short_name": "Цель",
+      "description": "Создать новую цель",
+      "url": "./index.html?action=goal",
+      "icons": [{ "src": "./icons/sc-goal.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

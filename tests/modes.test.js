@@ -1,0 +1,128 @@
+/* Режимы ухода, оживление действиями, отпуск/болезнь, открытие видов, ёлка */
+const { boot, wait, ymd } = require('./lib');
+
+module.exports = async ({ url, ok, section }) => {
+  const { w, doc, N, errors, close } = await boot(url, { date: '2027-04-10' });
+  const G = w.Garden, g = () => G.getState(), card = () => doc.querySelector('[data-garden-card]'), today = () => N.todayKey();
+  const mk = () => today().slice(0, 7);
+  const ago = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() - n); return ymd(d); };   // дни считаем от даты страницы (она подменена)
+  const setFreezer = uses => { N.S.freezer = { uses, monthKey: mk(), log: [] }; };
+  const plant = (back, type = 'oak') => { g().current = { type, water: 20, plantedAt: ago(12), health: 100, settled: ago(back) }; g().pourLog = {}; g().frozen = {}; g().rest = []; N.saveState(); return g().current; };
+  const toastText = () => doc.getElementById('toast').textContent;
+  N.go('today'); await wait(400);
+
+  section('Мягкий режим — по умолчанию');
+  ok(g().mode === 'gentle', 'режим: мягкий');
+  setFreezer(2); let cur = plant(3); let res = G.settle();
+  ok(cur.health === 40 && !cur.revive && res.slept === 2 && cur.water === 20, `2 пропущенных дня: влажность падает только до 40, роста не теряет (${cur.health}, slept=${res.slept})`);
+  cur.settled = ago(10); G.settle();
+  ok(cur.health === 40 && cur.water === 20 && !cur.revive, '9 пропущенных дней: дерево так и дремлет, не сохнет');
+  ok(w.Freezer.info().available === 2, 'заморозки в мягком режиме не тратятся');
+  N.go('today'); await wait(300);
+  ok(!!doc.querySelector('.garden-scene-v7.is-sleep') && /дремлет/.test(card().textContent), 'сцена «дремлет», подсказка без угроз');
+  ok(!!card().querySelector('.g-zzz') && !card().querySelector('[data-freeze]'), 'значок сна есть, кнопки заморозки нет');
+  ok(!card().querySelector('.tree-container').innerHTML.includes('#B8A040'), 'листва не желтеет');
+  g().water = 10; G.pour(1); ok(cur.health === 46, 'капля будит дерево (+6)');
+  G.pour(3); N.go('today'); await wait(300);
+  ok(!card().querySelector('.is-sleep') && cur.health >= 60, 'после 4 капель дерево бодрое');
+
+  section('Строгий режим и оживление тремя действиями');
+  G.setMode('strict'); setFreezer(0); cur = plant(5); G.settle();
+  ok(cur.health === 0 && cur.revive === true && cur.reviveActs === 0, 'строгий режим: дерево засохло');
+  N.go('today'); await wait(300);
+  ok(/Сделай ещё 3 из 3/.test(card().textContent) && card().querySelectorAll('.g-quest i').length === 3, 'карточка предлагает оживить тремя действиями');
+  G.action(); G.action(); await wait(100);
+  ok(cur.revive === true && cur.reviveActs === 2 && card().querySelectorAll('.g-quest i.on').length === 2, '2 из 3 действий: прогресс виден');
+  G.action(); await wait(500);
+  ok(cur.revive === false && cur.health >= 60, `третье действие оживляет дерево (health=${cur.health})`);
+  ok(/ожило/.test(toastText()), 'уведомление «Дерево ожило»');
+  /* реальные источники считаются действиями */
+  cur.health = 0; cur.revive = true; cur.reviveActs = 0; N.S.navlife.schedule = [];
+  N.S.navlife.schedule.push({ id: 'ra1', title: 'T', date: today(), startTime: '10:00', endTime: '10:30', type: 'task', completed: false });
+  N.completeScheduleItem('ra1', true); await wait(200);
+  ok(cur.reviveActs === 1, 'закрытое дело засчитано как действие');
+  G.setMode('gentle');
+  ok(cur.revive === false && cur.health >= 40, 'переход на мягкий режим снимает засыхание');
+
+  section('Переключатель в окне «Как растёт дерево»');
+  N.go('today'); await wait(300);
+  card().querySelector('[data-garden-info]').click(); await wait(250);
+  const m = doc.getElementById('modal-root');
+  ok(m.querySelectorAll('[data-mode]').length === 2 && m.querySelector('[data-mode="gentle"]').classList.contains('on'), 'переключатель режимов, выбран «Мягкий»');
+  m.querySelector('[data-mode="strict"]').click(); await wait(200);
+  ok(g().mode === 'strict' && /сохнет/.test(m.querySelector('#gModeNote').textContent), 'выбор «Строгий» применился, пояснение обновилось');
+  ok(/Фокус-сессия/.test(m.textContent) && /Вечерние итоги/.test(m.textContent), 'в списке источников капель есть фокус и итоги');
+  G.setMode('gentle');
+  N.closeAllModals && N.closeAllModals();
+
+  section('Отпуск и болезнь');
+  G.setMode('strict'); setFreezer(2); cur = plant(4);
+  g().rest = [{ from: ago(3), to: today(), kind: 'vacation' }];
+  res = G.settle();
+  ok(cur.health === 100 && res.rest === 3 && w.Freezer.info().available === 2, `3 дня отпуска: штрафа нет, заморозки целы (rest=${res.rest})`);
+  g().rest = [];
+  let r = G.startRest('sick', 3);
+  ok(r.days === 3 && g().rest[0].kind === 'sick' && G.status().rest && G.status().needsWater === false, 'болезнь на 3 дня: дерево не требует полива');
+  r = G.startRest('vacation', 100);
+  ok(r.days === 21, 'максимум 21 день');
+  N.go('today'); await wait(300);
+  ok(!!card().querySelector('.g-rest') && /Отпуск до/.test(card().querySelector('.g-rest').textContent), 'в карточке плашка «Отпуск до …»');
+  ok(!card().querySelector('[data-freeze]'), 'во время отдыха кнопки заморозки нет');
+  ok(/Ты отдыхаешь/.test(card().textContent), 'подсказка про отдых');
+  card().querySelector('[data-rest-end]').click(); await wait(300);
+  ok(!card().querySelector('.g-rest') && G.status().rest === null, 'кнопка «Вернуться» завершает отдых');
+  card().querySelector('[data-garden-info]').click(); await wait(250);
+  doc.getElementById('modal-root').querySelector('#gRestBtn').click(); await wait(500);
+  const rm = doc.getElementById('modal-root');
+  ok(rm.querySelectorAll('[data-kind]').length === 3 && rm.querySelector('#gRestDays').textContent === '3', 'окно отдыха: 3 причины, по умолчанию 3 дня');
+  rm.querySelector('[data-d="1"]').click(); rm.querySelector('[data-kind="trip"]').click();
+  ok(rm.querySelector('#gRestDays').textContent === '4', 'степпер увеличивает дни');
+  rm.querySelector('[data-rest-go]').click(); await wait(300);
+  ok(G.status().rest && G.status().rest.kind === 'trip' && G.status().rest.to === ymd(new Date(new Date(today() + 'T12:00:00').getTime() + 3 * 86400000)), 'отдых «Поездка» на 4 дня включён');
+  G.endRest();
+
+  section('Открытие видов деревьев');
+  g().collection = []; g().seen = undefined; N.S.meta.counters = {};
+  G.checkUnlocks();
+  ok(G.unlockInfo('oak').open && G.unlockInfo('pine').open, 'Дуб и Сосна — сразу');
+  ['sakura', 'maple', 'palm', 'willow'].forEach(k => ok(!G.unlockInfo(k).open, `${k}: закрыт (${G.unlockInfo(k).text})`));
+  ok(G.unlockInfo('fir').text === 'Вернётся в декабре' && !G.unlockInfo('fir').open, 'ёлка вне сезона закрыта');
+  g().collection.push({ type: 'oak', finishedAt: today(), season: 'spring' }); G.checkUnlocks(); await wait(1000);
+  ok(G.unlockInfo('sakura').open && /Открыт новый вид: Сакура/.test(toastText()), 'первое выращенное дерево открывает Сакуру + уведомление');
+  G.bump('days80'); G.bump('days80'); ok(!G.unlockInfo('maple').open && G.unlockInfo('maple').have === 2, 'клён: 2/3');
+  G.bump('days80'); await wait(1000);
+  ok(G.unlockInfo('maple').open && /Клён/.test(toastText()), '3 дня со счётом 80+ открывают Клён');
+  for (let i = 0; i < 5; i++) G.bump('focus'); ok(G.unlockInfo('palm').open, '5 фокус-сессий открывают Пальму');
+  for (let i = 0; i < 3; i++) G.bump('evening'); ok(G.unlockInfo('willow').open, '3 вечерних итога открывают Иву');
+  g().current = null; N.go('today'); await wait(300);
+  card().querySelector('[data-plant]').click(); await wait(250);
+  const pm = doc.getElementById('modal-root');
+  ok(pm.querySelectorAll('.plant-card.locked').length === 1, 'в окне посадки закрыта только ёлка (вне сезона)');
+  ok(/Вернётся в декабре/.test(pm.querySelector('.plant-card.locked').textContent), 'подпись «Вернётся в декабре»');
+  N.closeAllModals && N.closeAllModals();
+  g().collection = []; N.S.meta.counters = {}; G.checkUnlocks();
+  card().querySelector('[data-plant]').click(); await wait(250);
+  const locked = doc.getElementById('modal-root').querySelector('.plant-card.locked[data-locked="maple"]');
+  ok(/0\/3/.test(locked.textContent), 'на закрытой карточке виден прогресс 0/3');
+  locked.click(); await wait(100);
+  ok(/3 дня со счётом 80\+/.test(toastText()), 'нажатие на закрытый вид объясняет условие');
+  N.closeAllModals && N.closeAllModals();
+  close();
+
+  section('Новогодняя ёлка (декабрь)');
+  const dec = await boot(url, { date: '2026-12-10' });
+  const G2 = dec.w.Garden;
+  ok(G2.unlockInfo('fir').open && G2.unlockInfo('fir').inSeason, 'в декабре ёлка доступна');
+  ok(G2.render('fir', 6, { season: 'winter' }).includes('#F2C14E') && !G2.render('fir', 2, { season: 'winter' }).includes('#F2C14E'), 'звезда на макушке только у взрослой ёлки');
+  ok(G2.render('fir', 4, { season: 'winter' }).includes('#D6564B') && !G2.render('fir', 2, { season: 'winter' }).includes('#D6564B'), 'игрушки появляются по мере роста');
+  ok(G2.render('fir', 6, { season: 'winter' }) !== G2.render('pine', 6, { season: 'winter' }), 'ёлка отличается от сосны');
+  dec.N.go('today'); await wait(300);
+  dec.doc.querySelector('[data-garden-card] [data-plant]').click(); await wait(250);
+  ok(!!dec.doc.querySelector('.plant-ribbon') && dec.doc.querySelector('[data-plant-tree="fir"]'), 'в окне посадки ёлка с ленточкой «Новогодняя»');
+  dec.doc.querySelector('[data-plant-tree="fir"]').click(); await wait(300);
+  ok(dec.w.Garden.getState().current.type === 'fir', 'ёлка посажена');
+  const jan = await boot(url, { date: '2027-01-14' }); ok(jan.w.Garden.unlockInfo('fir').open, '14 января ёлка ещё доступна');
+  const jan2 = await boot(url, { date: '2027-01-15' }); ok(!jan2.w.Garden.unlockInfo('fir').open, '15 января — уже нет');
+  [dec, jan, jan2].forEach(x => { errors.push(...x.errors); x.close(); });
+  ok(errors.length === 0, 'ошибок JS нет ' + errors.slice(0, 3).join(' | '));
+};

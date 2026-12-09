@@ -1,0 +1,90 @@
+/* ═══════════════════════════════════════════════════════════════
+   NAVLIFE · ICONS · стили системы иконок (js/00-icons.js)
+   Подключать ПОСЛЕ base.css / skin.css / modules.css
+   ═══════════════════════════════════════════════════════════════ */
+
+/* База: иконка масштабируется от font-size родителя (как раньше эмодзи) */
+.ic{
+  width:1em;height:1em;flex:none;display:inline-block;
+  vertical-align:-.16em;
+  fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;
+  overflow:visible;pointer-events:none;
+  transition:transform .25s cubic-bezier(.22,1,.36,1),stroke-width .2s cubic-bezier(.22,1,.36,1),color .18s;
+}
+.ic-fill{fill:currentColor}
+.ic-lg{stroke-width:1.4}                      /* крупные декоративные иконки — тоньше */
+
+/* ── Нижняя навигация ── */
+.nav-btn .ni{font-size:21px;height:22px;display:grid;place-items:center;line-height:1}
+.nav-btn .ni .ic{stroke-width:1.7;vertical-align:0}
+.nav-btn.active .ni .ic{stroke-width:2.1}
+
+/* ── Кнопки-иконки и чекбоксы ── */
+.icon-btn .ic{width:1.3em;height:1.3em;vertical-align:0}
+.profile-edit-btn .ic{width:1.2em;height:1.2em;vertical-align:0}
+.check .ic,.goal-step-check .ic,.week-event__tag .ic{stroke-width:3;vertical-align:0}
+.btn .ic,.chip .ic,.hud-pill .ic{vertical-align:-.18em}
+.big-action .ic{width:1.15em;height:1.15em}
+
+/* ── Контейнеры, где раньше жили цветные эмодзи ── */
+.habit-card__em{color:var(--moss)}
+.habit-card.done .habit-card__em{color:#fff}
+.goal-icon,.ex-ico,.meal-ico,.lvl-row .lico,.nutri-quick-em,.opt-em{color:var(--moss)}
+.profile-tile-em{color:var(--amber)}
+.badge-em{color:var(--ink-soft)}
+.badge.unlocked .badge-em{color:var(--amber-dim)}
+.goal-empty-em,.garden-empty-em{color:var(--moss-dim);opacity:.9}
+.freezer-pip .ic{vertical-align:0}
+.cell .ic{vertical-align:0}
+.stim .ic{width:.9em;height:.9em}
+
+/* ── Пикер иконки (цели, шаблоны) ── */
+.ic-picker{display:grid;grid-template-columns:repeat(var(--cols,5),1fr);gap:8px;margin-top:6px}
+.ic-pick{
+  aspect-ratio:1;border-radius:14px;display:grid;place-items:center;cursor:pointer;
+  font-size:22px;color:var(--ink-soft);
+  background:var(--glass-bg,var(--paper));border:1.5px solid var(--line);
+  box-shadow:0 1px 0 0 rgba(255,255,255,.8) inset;
+  transition:transform .25s cubic-bezier(.22,1,.36,1),background .18s,border-color .18s,color .18s,box-shadow .25s;
+}
+.ic-pick .ic{vertical-align:0}
+.ic-pick:active{transform:scale(.92)}
+.ic-pick.on{
+  color:var(--moss);background:var(--moss-soft);border-color:var(--moss);
+  transform:translateY(-1px);box-shadow:0 8px 18px -10px var(--moss);
+}
+.ic-pick.on .ic{stroke-width:2.2}
+
+@media (prefers-reduced-motion:reduce){
+  .ic,.ic-pick{transition:none}
+}
+
+/* ═══ Доступность ═══ */
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible,.ic-pick:focus-visible{
+  outline:2px solid var(--moss);outline-offset:2px;border-radius:12px;
+}
+button:focus:not(:focus-visible){outline:none}
+
+/* ═══ Смысловые цвета иконок ═══
+   Включаются в «светлых» контекстах (чипы, карточки сада и счёта, тосты, заголовки категорий).
+   Чтобы покрасить иконку в любом другом месте — добавьте родителю класс .ic-color */
+:root{
+  --ic-flame:#E8772E; --ic-drop:#3F7CB0; --ic-gold:#D99A2B; --ic-red:#D6564B; --ic-green:#4F8F63;
+  --ic-violet:#8E6BBF; --ic-blue:#5B7BD5; --ic-pink:#E0679A; --ic-teal:#2F9FB2; --ic-brown:#8B5E3C; --ic-ice:#4C9ACB;
+}
+html[data-theme="dark"]{
+  --ic-flame:#FF9A55; --ic-drop:#6FB1E3; --ic-gold:#F2C14E; --ic-red:#F27B70; --ic-green:#7FC293;
+  --ic-violet:#B79BE6; --ic-blue:#8CA6F2; --ic-pink:#F38DBB; --ic-teal:#5FC6D6; --ic-brown:#C99468; --ic-ice:#8CC6EC;
+}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) .ic-flame{color:var(--ic-flame)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) :is(.ic-droplet,.ic-droplets,.ic-waves){color:var(--ic-drop)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) :is(.ic-star,.ic-trophy,.ic-medal,.ic-zap,.ic-sparkles,.ic-sun,.ic-sunrise,.ic-wallet){color:var(--ic-gold)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) :is(.ic-heart,.ic-heart-pulse,.ic-apple,.ic-target){color:var(--ic-red)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) :is(.ic-sprout,.ic-leaf,.ic-tree-deciduous,.ic-leafy-green,.ic-salad,.ic-wheat,.ic-clover,.ic-flower,.ic-flower-2){color:var(--ic-green)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) .ic-brain{color:var(--ic-violet)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) :is(.ic-moon,.ic-moon-star,.ic-bed-double){color:var(--ic-blue)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) .ic-party-popper{color:var(--ic-pink)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) :is(.ic-gem,.ic-calendar,.ic-calendar-days){color:var(--ic-teal)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) .ic-coffee{color:var(--ic-brown)}
+:where(.chip.amber,.g-chip,.ds-bonus,.ds-chip,.toast,.cat-title,.garden-empty-em,.g-state,.g-season,.badge.unlocked,.ic-color) .ic-snowflake{color:var(--ic-ice)}
